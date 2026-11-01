@@ -141,14 +141,19 @@ export function crearArrastre(acciones) {
 
   function desplazar(e) {
     const scroller = document.querySelector('.guion');
-    if (!scroller) return;
-    const rect = scroller.getBoundingClientRect();
+    const propio = scroller && scroller.scrollHeight > scroller.clientHeight + 2;
 
-    if (e.clientY < rect.top + MARGEN_SCROLL) {
-      scroller.scrollBy(0, -PASO_SCROLL);
-    } else if (e.clientY > rect.bottom - MARGEN_SCROLL) {
-      scroller.scrollBy(0, PASO_SCROLL);
+    // Si la página entera scrollea (móvil, o cuando .guion no tiene alto fijo),
+    // se mueve la ventana; si no, el contenedor del guion.
+    if (propio) {
+      const rect = scroller.getBoundingClientRect();
+      if (e.clientY < rect.top + MARGEN_SCROLL) scroller.scrollBy(0, -PASO_SCROLL);
+      else if (e.clientY > rect.bottom - MARGEN_SCROLL) scroller.scrollBy(0, PASO_SCROLL);
+      return;
     }
+
+    if (e.clientY < MARGEN_SCROLL) window.scrollBy(0, -PASO_SCROLL);
+    else if (e.clientY > window.innerHeight - MARGEN_SCROLL) window.scrollBy(0, PASO_SCROLL);
   }
 
   function destino(e) {

@@ -31,14 +31,24 @@ que la primera carga necesita internet. Después el navegador las cachea.
 
 1. **Pegá la letra.** Cada línea es una frase. `[Coro]`, `[Verso 1]`, `(Puente)`
    abren una sección con su color.
-2. **Cargá imágenes** desde la biblioteca de la derecha: botón, arrastrar desde
+2. **Cargá el track** (opcional) desde la barra de abajo. Sirve para escuchar la
+   canción mientras armás y para marcar en qué segundo entra cada frase.
+3. **Cargá imágenes** desde la biblioteca de la derecha: botón, arrastrar desde
    el escritorio o `Ctrl+V`.
-3. **Armá el orden.** Arrastrá el asa `⠿` de una frase para moverla en la
+4. **Armá el orden.** Arrastrá el asa `⠿` de una frase para moverla en la
    secuencia; arrastrá una imagen a otra frase o entre dos imágenes para
    reubicarla.
-4. **Completá lo que el montajista necesita**: nota de dirección por frase,
-   rima (A/B/C), duración en segundos y nota por plano (clic en la imagen).
-5. **Exportá.**
+5. **Marcá los tiempos.** Poné el cursor en una frase, dale play y apretá
+   `Alt+M` (o el botón `⏱ marcar`) cuando empieza. Solo se marca el inicio: el
+   fin de cada frase es el inicio de la siguiente, así que nunca quedan huecos
+   ni solapamientos.
+6. **Completá lo que el montajista necesita**: nota de dirección por frase,
+   rima (A/B/C) y nota por plano (clic en la imagen).
+7. **Exportá.**
+
+Mientras suena, la frase que está sonando se resalta sola. El chip `⏱ 0:12.3`
+te deja volver a escuchar ese momento con un clic (`Shift+clic` vuelve a marcar,
+la `×` borra la marca).
 
 ### Salidas
 
@@ -50,11 +60,15 @@ que la primera carga necesita internet. Después el navegador las cachea.
 
 El ZIP es el entregable: la carpeta `imagenes/` se importa directamente en
 Premiere, Resolve o CapCut y el orden alfabético **es** el orden de la secuencia.
+Cada plano lleva `inicio` y `fin` en segundos cuando hay marcas. El track se
+puede incluir en el ZIP con la casilla «Incluir el track en el ZIP».
 
 ### Atajos
 
 | Tecla | Acción |
 |---|---|
+| `Espacio` | Reproducir / pausar el track |
+| `Alt+M` | Marca el inicio de la frase enfocada con el tiempo actual |
 | `Enter` en una frase | Crea la frase siguiente (como en un editor de texto) |
 | `Alt+←` / `Alt+→` sobre un plano | Lo mueve dentro de la frase |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer |
@@ -66,14 +80,15 @@ Premiere, Resolve o CapCut y el orden alfabético **es** el orden de la secuenci
 
 Todo vive en el navegador, sin servidor:
 
-- **IndexedDB** (`storyboard-letra`): el documento JSON y los blobs de las
-  imágenes con su miniatura.
-- **localStorage**: solo preferencias (tema, zoom, reducir al exportar).
+- **IndexedDB** (`storyboard-letra`): el documento JSON, los blobs de las
+  imágenes con su miniatura y el track.
+- **localStorage**: solo preferencias (tema, zoom, reducir al exportar, incluir
+  el audio).
 - Autoguardado con 450 ms de retardo. El indicador de la cabecera dice
   `Guardando…` / `Guardado`.
 
-Backup real = el **ZIP** (o el JSON, que no incluye imágenes). Borrar los datos
-del sitio borra el proyecto.
+Backup real = el **ZIP** (o el JSON, que no incluye imágenes ni audio). Borrar
+los datos del sitio borra el proyecto.
 
 ## El documento
 
@@ -81,11 +96,12 @@ del sitio borra el proyecto.
 {
   "schemaVersion": 1,
   "titulo": "…", "artista": "…",
+  "pista": { "nombre": "tema.wav", "duracion": 152.03 },  // el audio está en IndexedDB
   "secciones": [{ "id": "seccion_x", "etiqueta": "Coro", "color": "#6fe3ff" }],
   "lineas": [{
     "id": "linea_x", "seccionId": "seccion_x", "texto": "…",
     "rima": "A", "nota": "zoom in", "duracion": 3.5,
-    "tInicio": null, "tFin": null      // reservado para timecode
+    "tInicio": 12.62, "tFin": null       // segundos; el fin se deriva
   }],
   "medios": [{ "id": "medio_x", "nombre": "foto.jpg", "tipo": "image/jpeg",
                "ancho": 1920, "alto": 1080 }],   // el blob está en IndexedDB
@@ -99,27 +115,29 @@ del sitio borra el proyecto.
 - El orden de montaje **no** es un campo: sale de recorrer `lineas` en orden y,
   dentro de cada una, sus `planos` en el orden del array. Un solo lugar donde
   puede estar mal.
+- Los tiempos tampoco se guardan completos: se marca `tInicio` y el `fin` de
+  cada frase es el `tInicio` de la siguiente (o el final del audio). Si se
+  reordena o se borra una frase, los tiempos siguen siendo coherentes.
 
 ## Estructura
 
 ```
 index.html   importmap + montaje
 styles.css   tema oscuro/claro y hoja de impresión A4
-model.js     documento, lectura de la letra, orden de planos (sin DOM)
-db.js        IndexedDB: documento + medios
+model.js     documento, lectura de la letra, orden de planos y tiempos (sin DOM)
+db.js        IndexedDB: documento, medios y track
 dnd.js       arrastrar y soltar con Pointer Events (mouse y táctil)
 export.js    ZIP, JSON, Markdown, LEEME e importación
-vistas.js    fila de la letra, plano, visor y pantalla inicial
+vistas.js    fila de la letra, plano, visor, transporte y pantalla inicial
 iconos.js    los pocos SVG que usa la interfaz
-app.js       estado, persistencia, atajos y cabecera
+app.js       estado, persistencia, audio, atajos y cabecera
 ```
 
 Sin dependencias de build. `dnd.js` es propio a propósito: SortableJS mueve
 nodos por su cuenta y se pelea con el re-render de Preact.
 
-## Pendiente (v1.1)
+## Pendiente (v1.2)
 
-- Reproductor de audio con «marcar tiempo» sobre la frase (los campos `tInicio`
-  y `tFin` ya están en el esquema, no hace falta migrar).
 - Importar varias canciones / proyectos en el mismo navegador.
 - Exportar el CSV de planos para planillas.
+- Ajuste fino del tiempo con flechas (±0,1 s) sobre el chip.

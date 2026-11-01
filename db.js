@@ -10,7 +10,7 @@
    ========================================================================== */
 
 const NOMBRE = 'storyboard-letra';
-const VERSION = 1;
+const VERSION = 2;
 const CLAVE_DOC = 'actual';
 
 let apertura = null;
@@ -30,6 +30,8 @@ function abrir() {
       const db = solicitud.result;
       if (!db.objectStoreNames.contains('documento')) db.createObjectStore('documento');
       if (!db.objectStoreNames.contains('medios')) db.createObjectStore('medios');
+      // v2: el track que se usa para marcar los tiempos.
+      if (!db.objectStoreNames.contains('pista')) db.createObjectStore('pista');
     };
     solicitud.onsuccess = () => ok(solicitud.result);
     solicitud.onerror = () => mal(solicitud.error);
@@ -99,9 +101,24 @@ export async function borrarMedio(id) {
   await pedir('medios', 'readwrite', s => s.delete(id));
 }
 
+/* ------------------------------ El track ------------------------------ */
+
+export async function guardarPista(registro) {
+  await pedir('pista', 'readwrite', s => s.put(registro, CLAVE_DOC));
+}
+
+export async function leerPista() {
+  return (await pedir('pista', 'readonly', s => s.get(CLAVE_DOC))) ?? null;
+}
+
+export async function borrarPista() {
+  await pedir('pista', 'readwrite', s => s.delete(CLAVE_DOC));
+}
+
 export async function borrarTodo() {
   await pedir('medios', 'readwrite', s => s.clear());
   await pedir('documento', 'readwrite', s => s.clear());
+  await pedir('pista', 'readwrite', s => s.clear());
 }
 
 /** Uso aproximado del almacenamiento del navegador, en bytes. */

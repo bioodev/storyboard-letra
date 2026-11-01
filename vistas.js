@@ -12,7 +12,7 @@ import htm from 'htm';
 import { Icono } from './iconos.js';
 import {
   nuevoId, agregarLineaDespues, dividirLinea, vaciarLinea, quitarLinea,
-  moverPlano, quitarPlano, numeroPlano,
+  moverPlano, quitarPlano, numeroPlano, formatearTiempo,
 } from './model.js';
 
 const html = htm.bind(h);
@@ -40,6 +40,7 @@ nadie dijo que doliera`;
 export function Fila({
   linea, color, entradas, secciones, medios, onVer, onAbrirArchivos,
   onEditar, onAbrirEdicion, onCerrarEdicion, onAplicar, onAviso, onFocoLinea,
+  activa, marca, hayTrack, onMarcar, onIrATiempo, onLimpiarMarca,
 }) {
   const campo = (clave, valor, extra = {}) => html`
     <input
@@ -66,7 +67,11 @@ export function Fila({
   `;
 
   return html`
-    <article class="linea" data-linea=${linea.id} style=${`--color:${color ?? 'var(--borde)'}`}>
+    <article
+      class=${`linea ${activa ? 'linea--activa' : ''}`}
+      data-linea=${linea.id}
+      style=${`--color:${color ?? 'var(--borde)'}`}
+    >
       <button
         class="linea__asa"
         data-arrastrar="linea"
@@ -103,8 +108,10 @@ export function Fila({
         <div class="linea__texto-impreso">${linea.texto}</div>
 
         <div class="linea__meta-impreso">
+          ${marca
+            ? html`<span>${formatearTiempo(marca.inicio)}${marca.fin != null ? ` – ${formatearTiempo(marca.fin)}` : ''}</span>`
+            : (linea.duracion ? html`<span>${linea.duracion} s</span>` : null)}
           ${linea.rima && html`<span>Rima ${linea.rima}</span>`}
-          ${linea.duracion ? html`<span>${linea.duracion} s</span>` : null}
           ${linea.nota && html`<span>${linea.nota}</span>`}
         </div>
 
@@ -120,6 +127,36 @@ export function Fila({
           >
             ${secciones.map(s => html`<option value=${s.id} key=${s.id}>${s.etiqueta}</option>`)}
           </select>
+
+          ${hayTrack && html`
+            <span
+              class="marca-tiempo ${marca ? 'marca-tiempo--hecha' : ''}"
+              title=${marca
+                ? 'Clic para escuchar desde acá · Shift+Clic para volver a marcar'
+                : 'Marca el inicio de esta frase en el segundo actual (Alt+M)'}
+            >
+              <button
+                class="marca-tiempo__btn"
+                onClick=${e => {
+                  if (!marca) onMarcar(linea.id);
+                  else if (e.shiftKey) onMarcar(linea.id);
+                  else onIrATiempo(marca.inicio);
+                }}
+              >
+                <${Icono} nombre="reloj" />
+                ${marca
+                  ? html`${formatearTiempo(marca.inicio)}${marca.fin != null ? html`<em>${(marca.fin - marca.inicio).toFixed(1)} s</em>` : null}`
+                  : 'marcar'}
+              </button>
+              ${marca && html`
+                <button
+                  class="marca-tiempo__x"
+                  title="Quitar la marca"
+                  onClick=${() => onLimpiarMarca(linea.id)}
+                >×</button>
+              `}
+            </span>
+          `}
 
           ${campo('rima', linea.rima, { clase: 'campo--rima', placeholder: 'rima', etiqueta: 'Rima' })}
           ${campo('nota', linea.nota, { clase: 'campo--nota', placeholder: 'nota de dirección', etiqueta: 'Nota de dirección' })}
@@ -382,6 +419,67 @@ export function Bienvenida({ onCrear, onImportar, onAbrirArchivos }) {
         Todo queda en este navegador. Cuando termines, <b>ZIP</b> te baja las
         imágenes numeradas en orden de montaje y <b>PDF</b> la hoja de contacto.
       </p>
+    </div>
+  `;
+}
+
+/* --------------------------------------------------------------------------
+   Transporte del track
+   -------------------------------------------------------------------------- */
+
+export function Transporte({
+  pista, pistaEsperada, tiempo, reproduciendo,
+  onAlternar, onBuscar, onCargar, onQuitar,
+}) {
+  if (!pista) {
+    return html`
+      <div class="transporte transporte--vacio">
+        <button class="btn" onClick=${onCargar}>
+          <${Icono} nombre="sonido" /> Cargar el track
+        </button>
+        <span class="transporte__ayuda">
+          ${pistaEsperada?.nombre
+            ? `El guion espera «${pistaEsperada.nombre}». Cargalo para marcar los tiempos.`
+            : 'Opcional: sirve para escuchar cada frase y marcar en qué segundo entra.'}
+        </span>
+      </div>
+    `;
+  }
+
+  const total = Number(pista.duracion) || 0;
+
+  return html`
+    <div class="transporte">
+      <button
+        class="transporte__play"
+        onClick=${onAlternar}
+        title="Reproducir o pausar (espacio)"
+        aria-label=${reproduciendo ? 'Pausar' : 'Reproducir'}
+      >${reproduciendo ? '❚❚' : '▶'}</button>
+
+      <span class="transporte__tiempo">
+        ${formatearTiempo(tiempo)}<em>/ ${formatearTiempo(total)}</em>
+      </span>
+
+      <input
+        class="transporte__barra"
+        type="range"
+        min="0"
+        max=${total || 0}
+        step="0.05"
+        value=${Math.min(tiempo, total || 0)}
+        onInput=${e => onBuscar(Number(e.currentTarget.value))}
+        aria-label="Posición del track"
+      />
+
+      <span class="transporte__nombre" title=${pista.nombre}>${pista.nombre}</span>
+
+      <button class="btn btn--icono btn--fantasma" title="Cambiar el track" onClick=${onCargar}>
+        <${Icono} nombre="subir" />
+      </button>
+      <button class="btn btn--icono btn--fantasma btn--peligro" title="Quitar el track" onClick=${onQuitar}>
+        <${Icono} nombre="basura" />
+      </button>
     </div>
   `;
 }

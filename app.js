@@ -14,15 +14,16 @@ import {
   documentoVacio, nuevoId, leerLetra, planosOrdenados,
   agregarPlano, moverPlano, quitarPlano, vaciarLinea, moverLinea,
   agregarLineaDespues, quitarLinea, dividirLinea, agregarSeccion, quitarSeccion,
-  usosDeMedio, duracionTotal,
+  usosDeMedio, duracionTotal, tiemposDeLineas,
 } from './model.js';
 import {
   cargarDocumento, guardarDocumento, guardarMedio, leerTodosLosMedios,
   borrarMedio, borrarTodo, usoAproximado,
+  leerPista, guardarPista, borrarPista,
 } from './db.js';
 import { crearArrastre } from './dnd.js';
 import { Icono } from './iconos.js';
-import { Fila, Visor, Bienvenida } from './vistas.js';
+import { Fila, Visor, Bienvenida, Transporte } from './vistas.js';
 import {
   construirZip, exportarJSON, importarArchivo, descargar, nombreBase,
   formatearDuracion,
@@ -75,6 +76,10 @@ function App() {
   const [zoom, setZoom] = useState(() => leerPreferencia('sl:zoom', 'm'));
   const [tema, setTema] = useState(() => leerPreferencia('sl:tema', 'oscuro'));
   const [reducir, setReducir] = useState(() => leerPreferencia('sl:reducir', 'no') === 'si');
+  const [incluirAudio, setIncluirAudio] = useState(() => leerPreferencia('sl:audiozip', 'no') === 'si');
+  const [pista, setPista] = useState(null);
+  const [tiempo, setTiempo] = useState(0);
+  const [reproduciendo, setReproduciendo] = useState(false);
   const [menu, setMenu] = useState(false);
   const [visor, setVisor] = useState(null);
   const [soltandoArchivos, setSoltandoArchivos] = useState(false);
@@ -86,7 +91,9 @@ function App() {
   const edicion = useRef({ activa: false, respaldo: null });
   const entradaArchivos = useRef(null);
   const entradaImportar = useRef(null);
-  const destinoArchivos = useRef(null);
+  const entradaAudio = useRef(null);
+  const audioRef = useRef(null);
+  const lineaEnFoco = useRef(null);
 
   docRef.current = doc;
 
@@ -115,6 +122,22 @@ function App() {
     if (visor != null && !entradaVisor) setVisor(null);
   }, [visor, entradaVisor]);
 
+  const duracionAudio = pista?.duracion ?? doc?.pista?.duracion ?? null;
+
+  // Inicio y fin de cada frase marcada (el fin es el inicio de la siguiente).
+  const tiempos = useMemo(
+    () => (doc ? tiemposDeLineas(doc, duracionAudio) : new Map()),
+    [doc, duracionAudio],
+  );
+
+  const lineaActivaId = useMemo(() => {
+    if (!tiempos.size) return null;
+    for (const [id, tramo] of tiempos) {
+      if (tiempo >= tramo.inicio && (tramo.fin == null || tiempo < tramo.fin)) return id;
+    }
+    return null;
+  }, [tiempos, tiempo]);
+
   /* ---------- Estado y persistencia ---------- */
 
   const mostrarAviso = useCallback((texto, esError = false) => {
@@ -128,6 +151,7 @@ function App() {
       try {
         const guardado = await cargarDocumento();
         const registros = await leerTodosLosMedios();
+        const pistaGuardada = await leerPista();
         const mapa = new Map();
 
         for (const registro of registros) {
@@ -145,6 +169,12 @@ function App() {
 
         if (!vivo) return;
         setMedios(mapa);
+        if (pistaGuardada?.blob) {
+          setPista({
+            ...pistaGuardada,
+            url: URL.createObjectURL(pistaGuardada.blob),
+          });
+        }
         setDoc(guardado ?? documentoVacio());
         setEstado('guardado');
       } catch (error) {
@@ -346,7 +376,7 @@ function App() {
       const archivos = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'));
       if (!archivos.length) return;
       e.preventDefault();
-      agregarRef.current(archivos, { lineaId: destinoArchivos.current ?? null });
+      agregarRef.current(archivos, { lineaId: lineaEnFoco.current ?? null });
     };
     document.addEventListener('paste', alPegar);
     return () => document.removeEventListener('paste', alPegar);
@@ -384,7 +414,7 @@ function App() {
   }, []);
 
   const abrirSelector = useCallback((lineaId = null, indice = null) => {
-    destinoArchivos.current = lineaId;
+    lineaEnFoco.current = lineaId;
     if (entradaArchivos.current) {
       entradaArchivos.current.dataset.linea = lineaId ?? '';
       entradaArchivos.current.dataset.indice = indice ?? '';
@@ -425,6 +455,110 @@ function App() {
     usoAproximado().then(setUso);
   };
 
+  /* ---------- El track: cargar, mover, marcar ---------- */
+
+  const elegirAudio = useCallback(() => {
+    if (entradaAudio.current) {
+      entradaAudio.current.value = '';
+      entradaAudio.current.click();
+    }
+  }, []);
+
+  const alElegirAudio = async (e) => {
+    const archivo = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!archivo) return;
+
+    if (!archivo.type.startsWith('audio/')) {
+      mostrarAviso('Ese archivo no es audio.', true);
+      return;
+    }
+
+    const url = URL.createObjectURL(archivo);
+    if (pista?.url) URL.revokeObjectURL(pista.url);
+    setPista({ blob: archivo, url, nombre: archivo.name, tipo: archivo.type, duracion: null });
+    setTiempo(0);
+    setReproduciendo(false);
+
+    try {
+      await guardarPista({ blob: archivo, nombre: archivo.name, tipo: archivo.type });
+    } catch (error) {
+      mostrarAviso(error.message, true);
+    }
+
+    aplicar(d => {
+      d.pista = { nombre: archivo.name, tipo: archivo.type, duracion: null };
+    });
+    mostrarAviso('Track cargado. Dale play y marcá cada frase con Alt+M.');
+  };
+
+  const alCargarMetadatos = (e) => {
+    const duracion = e.currentTarget.duration;
+    if (!Number.isFinite(duracion)) return;
+    setPista(actual => (actual ? { ...actual, duracion } : actual));
+    const guardada = docRef.current?.pista?.duracion ?? 0;
+    if (Math.abs(guardada - duracion) > 0.01) {
+      aplicar(d => { d.pista = { ...(d.pista ?? {}), duracion: Number(duracion.toFixed(3)) }; }, { historial: false });
+    }
+  };
+
+  const quitarAudio = async () => {
+    if (!confirm('¿Quitar el track? Las marcas de tiempo de la letra se conservan.')) return;
+    audioRef.current?.pause();
+    if (pista?.url) URL.revokeObjectURL(pista.url);
+    setPista(null);
+    setTiempo(0);
+    setReproduciendo(false);
+    await borrarPista();
+    aplicar(d => { d.pista = null; });
+    mostrarAviso('Track quitado.');
+  };
+
+  const alternarReproduccion = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      audio.play().catch(() => mostrarAviso('El navegador no dejó reproducir. Probá de nuevo.', true));
+    } else {
+      audio.pause();
+    }
+  }, [mostrarAviso]);
+
+  const buscarTiempo = useCallback((segundos) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const limite = Number.isFinite(audio.duration) ? audio.duration : segundos;
+    audio.currentTime = Math.max(0, Math.min(segundos, limite));
+    setTiempo(audio.currentTime);
+  }, []);
+
+  const irATiempo = useCallback((segundos) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    buscarTiempo(segundos);
+    audio.play().catch(() => { /* sin gesto de usuario, se queda en pausa */ });
+  }, [buscarTiempo]);
+
+  const marcarLinea = useCallback((lineaId) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.currentTime)) {
+      mostrarAviso('Primero cargá el track.', true);
+      return;
+    }
+    const marca = Number(audio.currentTime.toFixed(2));
+    aplicar(d => {
+      const linea = d.lineas.find(l => l.id === lineaId);
+      if (linea) linea.tInicio = marca;
+    });
+  }, [aplicar, mostrarAviso]);
+
+  const limpiarMarca = useCallback((lineaId) => {
+    aplicar(d => {
+      const linea = d.lineas.find(l => l.id === lineaId);
+      if (linea) linea.tInicio = null;
+    });
+  }, [aplicar]);
+
   /* ---------- Exportar / importar ---------- */
 
   const exportarZip = async () => {
@@ -438,7 +572,10 @@ function App() {
     await new Promise(r => setTimeout(r, 80)); // deja pintar el estado
 
     try {
-      const zip = await construirZip(doc, medios, { reducir });
+      const audio = incluirAudio && pista?.blob
+        ? { blob: pista.blob, nombre: pista.nombre, tipo: pista.tipo }
+        : null;
+      const zip = await construirZip(doc, medios, { reducir, audio });
       descargar(zip, `${nombreBase(doc)}.zip`);
       mostrarAviso('ZIP listo: imágenes numeradas en orden de montaje.');
     } catch (error) {
@@ -460,7 +597,7 @@ function App() {
     if (!archivo) return;
 
     try {
-      const { documento, medios: nuevos, aviso: texto } = await importarArchivo(archivo);
+      const { documento, medios: nuevos, audio, aviso: texto } = await importarArchivo(archivo);
 
       if (doc?.planos.length && !confirm('Importar reemplaza el guion actual. ¿Seguir?')) return;
 
@@ -487,6 +624,21 @@ function App() {
         URL.revokeObjectURL(entrada.miniatura);
       }
 
+      // El track puede venir dentro del ZIP; si no, se conserva el que hubiera.
+      if (audio) {
+        if (pista?.url) URL.revokeObjectURL(pista.url);
+        await guardarPista(audio);
+        setPista({ ...audio, url: URL.createObjectURL(audio.blob), duracion: null });
+        setTiempo(0);
+        setReproduciendo(false);
+      } else if (documento.pista && pista && documento.pista.nombre !== pista.nombre) {
+        // El backup traía otro track y no venía el audio: no mezclar.
+        if (pista.url) URL.revokeObjectURL(pista.url);
+        setPista(null);
+        setTiempo(0);
+        setReproduciendo(false);
+      }
+
       setMedios(mapa);
       setDoc(documento);
       mostrarAviso(texto);
@@ -503,8 +655,13 @@ function App() {
       URL.revokeObjectURL(entrada.url);
       URL.revokeObjectURL(entrada.miniatura);
     }
+    if (pista?.url) URL.revokeObjectURL(pista.url);
+    audioRef.current?.pause();
     historial.current = { pasado: [], futuro: [] };
     setMedios(new Map());
+    setPista(null);
+    setTiempo(0);
+    setReproduciendo(false);
     setDoc(documentoVacio());
     setUso(0);
     mostrarAviso('Todo borrado. Empezás de cero.');
@@ -529,6 +686,18 @@ function App() {
         rehacer();
       }
 
+      // Alt+M: marca el inicio de la frase enfocada con el tiempo del audio.
+      if (e.altKey && !meta && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        if (lineaEnFoco.current) marcarLinea(lineaEnFoco.current);
+      }
+
+      // Espacio: play/pausa, salvo que se esté escribiendo o sobre un botón.
+      if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target?.tagName)) {
+        e.preventDefault();
+        alternarReproduccion();
+      }
+
       if (e.key === 'Escape' && menu) setMenu(false);
 
       if (visor != null) {
@@ -540,7 +709,7 @@ function App() {
 
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
-  }, [deshacer, rehacer, menu, visor, orden.length]);
+  }, [deshacer, rehacer, menu, visor, orden.length, marcarLinea, alternarReproduccion]);
 
   if (!doc) {
     return html`<div class="app"><p class="cargando">Abriendo el guion…</p></div>`;
@@ -578,6 +747,12 @@ function App() {
         secciones=${doc.secciones}
         medios=${medios}
         orden=${orden}
+        activa=${linea.id === lineaActivaId}
+        marca=${tiempos.get(linea.id) ?? null}
+        hayTrack=${Boolean(pista)}
+        onMarcar=${marcarLinea}
+        onIrATiempo=${irATiempo}
+        onLimpiarMarca=${limpiarMarca}
         onVer=${setVisor}
         onAbrirArchivos=${abrirSelector}
         onEditar=${editar}
@@ -585,7 +760,7 @@ function App() {
         onCerrarEdicion=${cerrarEdicion}
         onAplicar=${aplicar}
         onAviso=${mostrarAviso}
-        onFocoLinea=${(id) => { destinoArchivos.current = id; }}
+        onFocoLinea=${(id) => { lineaEnFoco.current = id; }}
       />
     `);
   }
@@ -803,12 +978,44 @@ function App() {
             Reducir a 1920 px al exportar
           </label>
 
+          <label class="interruptor">
+            <input
+              type="checkbox"
+              checked=${incluirAudio}
+              disabled=${!pista}
+              onChange=${e => setIncluirAudio(e.currentTarget.checked)}
+            />
+            Incluir el track en el ZIP
+          </label>
+
           <p class="ayuda">
-            <kbd>Ctrl</kbd>+<kbd>V</kbd> pega una imagen · arrastra una frase por su asa para reordenar la secuencia
+            <kbd>Ctrl</kbd>+<kbd>V</kbd> pega una imagen · <kbd>Alt</kbd>+<kbd>M</kbd> marca la frase enfocada con el tiempo del audio
             ${uso ? html`<br />${formatearBytes(uso)} guardados en este navegador.` : null}
           </p>
         </aside>
       </main>
+
+      <${Transporte}
+        pista=${pista}
+        pistaEsperada=${doc.pista}
+        tiempo=${tiempo}
+        reproduciendo=${reproduciendo}
+        onAlternar=${alternarReproduccion}
+        onBuscar=${buscarTiempo}
+        onCargar=${elegirAudio}
+        onQuitar=${quitarAudio}
+      />
+
+      <audio
+        ref=${audioRef}
+        src=${pista?.url}
+        preload="metadata"
+        onTimeUpdate=${e => setTiempo(e.currentTarget.currentTime)}
+        onLoadedMetadata=${alCargarMetadatos}
+        onPlay=${() => setReproduciendo(true)}
+        onPause=${() => setReproduciendo(false)}
+        onEnded=${() => setReproduciendo(false)}
+      ></audio>
 
       ${entradaVisor && html`
         <${Visor}
@@ -848,6 +1055,13 @@ function App() {
         accept=".zip,.json,application/zip,application/json"
         hidden
         onChange=${alElegirImportar}
+      />
+      <input
+        ref=${entradaAudio}
+        type="file"
+        accept="audio/*"
+        hidden
+        onChange=${alElegirAudio}
       />
     </div>
   `;

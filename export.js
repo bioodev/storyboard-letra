@@ -12,8 +12,8 @@
 
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import {
-  VERSION_ESQUEMA, planosOrdenados, planosDeLinea, numeroPlano,
-  extensionDe, slug, duracionTotal,
+  VERSION_ESQUEMA, planosOrdenados, numeroPlano,
+  extensionDe, slug, duracionTotal, tiemposDeLineas, formatearTiempo,
 } from './model.js';
 
 /* --------------------------------------------------------------------------
@@ -32,8 +32,16 @@ function nombreDeArchivo(doc, entrada, medio, indice) {
 }
 
 export function manifiesto(doc, medios) {
+  const pista = doc.pista?.duracion ? doc.pista : null;
+  const tiempos = tiemposDeLineas(doc, pista?.duracion ?? null);
+
   const orden = planosOrdenados(doc).map(entrada => {
     const medio = medios.get(entrada.plano.medioId);
+    const tiempo = tiempos.get(entrada.linea.id) ?? null;
+    const duracion = tiempo?.fin != null
+      ? Number((tiempo.fin - tiempo.inicio).toFixed(2))
+      : entrada.linea.duracion ?? null;
+
     return {
       numero: entrada.numero,
       archivo: nombreDeArchivo(doc, entrada, medio, entrada.numero),
@@ -45,7 +53,9 @@ export function manifiesto(doc, medios) {
       rima: entrada.linea.rima || '',
       notaLinea: entrada.linea.nota || '',
       notaPlano: entrada.plano.nota || '',
-      duracion: entrada.linea.duracion ?? null,
+      inicio: tiempo?.inicio ?? null,
+      fin: tiempo?.fin ?? null,
+      duracion,
       tInicio: entrada.linea.tInicio ?? null,
     };
   });
@@ -56,6 +66,7 @@ export function manifiesto(doc, medios) {
     titulo: doc.titulo,
     artista: doc.artista,
     bpm: doc.bpm,
+    pista: pista ? { nombre: pista.nombre, duracion: pista.duracion } : null,
     totalPlanos: orden.length,
     duracionTotal: duracionTotal(doc),
     orden,
@@ -83,8 +94,11 @@ export function textoMarkdown(doc, medios) {
     .filter(bloque => bloque.planos.length);
 
   const totalPlanos = conPlanos.reduce((n, b) => n + b.planos.length, 0);
-  lineas.push(`_${totalPlanos} planos${total ? ` · ~${formatearDuracion(total)}` : ''} · exportado el ${new Date().toLocaleDateString('es-CL')}_`);
+  const duracion = doc.pista?.duracion ?? total;
+  lineas.push(`_${totalPlanos} planos${duracion ? ` · ~${formatearDuracion(duracion)}` : ''} · exportado el ${new Date().toLocaleDateString('es-CL')}_`);
   lineas.push('');
+
+  const tiempos = tiemposDeLineas(doc, doc.pista?.duracion ?? null);
 
   let seccionActual = null;
   for (const bloque of conPlanos) {
@@ -93,10 +107,15 @@ export function textoMarkdown(doc, medios) {
       lineas.push('', `## ${bloque.seccion?.etiqueta ?? 'Sin sección'}`, '');
     }
 
+    const tiempo = tiempos.get(bloque.linea.id) ?? null;
     const detalles = [];
+    if (tiempo) {
+      detalles.push(`${formatearTiempo(tiempo.inicio)} → ${tiempo.fin != null ? formatearTiempo(tiempo.fin) : '—'}`);
+      if (tiempo.fin != null) detalles.push(`${(tiempo.fin - tiempo.inicio).toFixed(1)} s`);
+    } else if (bloque.linea.duracion) {
+      detalles.push(`${bloque.linea.duracion} s`);
+    }
     if (bloque.linea.rima) detalles.push(`rima ${bloque.linea.rima}`);
-    if (bloque.linea.duracion) detalles.push(`${bloque.linea.duracion} s`);
-    if (bloque.linea.tInicio != null) detalles.push(`desde ${bloque.linea.tInicio} s`);
 
     lineas.push(`### "${bloque.linea.texto}"`);
     if (detalles.length) lineas.push(`_${detalles.join(' · ')}_`);
@@ -115,7 +134,10 @@ export function textoMarkdown(doc, medios) {
   return lineas.join('\n');
 }
 
-export function textoLeeme(doc) {
+export function textoLeeme(doc, { incluirAudio = false } = {}) {
+  const pista = doc.pista;
+  const hayTiempos = doc.lineas.some(l => l.tInicio != null);
+
   return `GUION DE MONTAJE — ${doc.titulo || 'Sin título'}${doc.artista ? ` (${doc.artista})` : ''}
 Generado el ${new Date().toLocaleString('es-CL')}
 
@@ -123,11 +145,11 @@ QUÉ HAY EN ESTE ZIP
 
   imagenes/   Las imágenes, ya renombradas con su número de plano (001, 002…).
               Ese número ES el orden de montaje. No hace falta ordenar nada.
-  guion.json  El detalle plano por plano (frase, sección, notas, duración)
+  guion.json  El detalle plano por plano (frase, sección, notas, tiempos)
               más el documento completo por si hay que volver a importarlo.
   guion.md    Lo mismo, en texto que se lee sin programas.
   LEEME.txt   Este archivo.
-
+${incluirAudio && pista ? `  audio/      El track completo (${pista.nombre}), el mismo con el que se marcaron los tiempos.\n` : ''}
 CÓMO USARLO
 
   1. Importa la carpeta imagenes/ en tu editor (Premiere, Resolve, CapCut, etc.).
@@ -137,10 +159,18 @@ CÓMO USARLO
      esa imagen se usa más de una vez.
   4. Las notas de dirección están en "notaLinea" (frase) y "notaPlano" (imagen).
 
+TIEMPOS
+
+${hayTiempos
+    ? `  Cada plano trae "inicio" y "fin" en segundos, medidos sobre el track${pista?.duracion ? ` (${pista.duracion.toFixed(1)} s)` : ''}.
+  El fin de una frase es el inicio de la siguiente, así que las marcas
+  coinciden con el corte: no hay huecos ni solapamientos.`
+    : '  No se marcaron tiempos en este guion: solo hay orden de planos.'}
+
 NOTA
 
   Las transiciones y los efectos no vienen definidos: se aplican en el editor.
-  Acá solo está la estructura — qué imagen, en qué frase y en qué orden.
+  Acá solo está la estructura — qué imagen, en qué frase, en qué orden y cuándo.
 `;
 }
 
@@ -179,7 +209,7 @@ async function redimensionar(blob, lado = 1920) {
   }
 }
 
-export async function construirZip(doc, medios, { reducir = false } = {}) {
+export async function construirZip(doc, medios, { reducir = false, audio = null } = {}) {
   const entradas = planosOrdenados(doc);
   const archivos = {};
 
@@ -194,9 +224,15 @@ export async function construirZip(doc, medios, { reducir = false } = {}) {
     archivos[nombre] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
   }
 
+  if (audio?.blob) {
+    const ext = extensionDe(audio.tipo, audio.nombre);
+    archivos[`audio/${slug(audio.nombre.replace(/\.[^.]+$/, ''), 60)}.${ext}`] =
+      [new Uint8Array(await audio.blob.arrayBuffer()), { level: 6 }];
+  }
+
   archivos['guion.json'] = strToU8(JSON.stringify(manifiesto(doc, medios), null, 2));
   archivos['guion.md'] = strToU8(textoMarkdown(doc, medios));
-  archivos['LEEME.txt'] = strToU8(textoLeeme(doc));
+  archivos['LEEME.txt'] = strToU8(textoLeeme(doc, { incluirAudio: Boolean(audio?.blob) }));
 
   const comprimido = zipSync(archivos, { level: 6 });
   return new Blob([comprimido], { type: 'application/zip' });
@@ -220,6 +256,7 @@ function normalizarDocumento(doc) {
     titulo: doc.titulo ?? 'Sin título',
     artista: doc.artista ?? '',
     bpm: doc.bpm ?? null,
+    pista: doc.pista && typeof doc.pista === 'object' ? doc.pista : null,
     creado: doc.creado ?? new Date().toISOString(),
     actualizado: new Date().toISOString(),
     secciones: Array.isArray(doc.secciones) ? doc.secciones : [],
@@ -311,13 +348,36 @@ export async function importarArchivo(archivo) {
       referenciados.has(m.id) || medios.some(x => x.id === m.id));
   }
 
+  // El audio es opcional en el ZIP: si viene, se restaura junto al guion.
+  let audio = null;
+  const entradaAudio = Object.keys(contenido).find(n => /(^|\/)audio\/[^/]+$/i.test(n));
+  if (entradaAudio) {
+    const nombre = entradaAudio.split('/').pop();
+    audio = {
+      nombre,
+      tipo: tipoDeAudio(nombre),
+      blob: new Blob([contenido[entradaAudio]], { type: tipoDeAudio(nombre) }),
+    };
+  }
+
   return {
     documento,
     medios,
+    audio,
     aviso: faltantes
       ? `Guion importado con ${medios.length} imágenes; faltan ${faltantes}.`
       : `Guion importado con ${medios.length} imágenes.`,
   };
+}
+
+function tipoDeAudio(nombre) {
+  const ext = nombre.split('.').pop()?.toLowerCase();
+  const tipos = {
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg',
+    m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/opus',
+    webm: 'audio/webm',
+  };
+  return tipos[ext] ?? 'audio/mpeg';
 }
 
 /* --------------------------------------------------------------------------

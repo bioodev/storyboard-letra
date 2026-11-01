@@ -38,6 +38,8 @@ export function documentoVacio() {
     bpm: null,
     creado: ahora,
     actualizado: ahora,
+    // Metadatos del track (el audio vive en IndexedDB, ver db.js).
+    pista: null,
     secciones: [{ id: nuevoId('seccion'), etiqueta: 'General', color: COLORES[0] }],
     lineas: [],
     medios: [],
@@ -317,4 +319,49 @@ export function extensionDe(tipo, nombre = '') {
 /** Suma de duraciones declaradas, en segundos. */
 export function duracionTotal(doc) {
   return doc.lineas.reduce((suma, l) => suma + (Number(l.duracion) || 0), 0);
+}
+
+/* --------------------------------------------------------------------------
+   Tiempos del track
+
+   Se marca solo el inicio de cada frase: el fin es el inicio de la siguiente
+   frase marcada (o el final del audio). Menos trabajo y menos datos que
+   mantener coherentes.
+   -------------------------------------------------------------------------- */
+
+export function tiemposDeLineas(doc, duracionAudio = null) {
+  const mapa = new Map();
+  const lineas = doc.lineas;
+
+  for (let i = 0; i < lineas.length; i++) {
+    const inicio = lineas[i].tInicio;
+    if (inicio == null) continue;
+
+    let fin = null;
+    for (let j = i + 1; j < lineas.length; j++) {
+      if (lineas[j].tInicio != null) {
+        fin = lineas[j].tInicio;
+        break;
+      }
+    }
+    if (fin == null && duracionAudio) fin = duracionAudio;
+    mapa.set(lineas[i].id, { inicio, fin });
+  }
+
+  return mapa;
+}
+
+/** Marca de tiempo legible: 0:12.3 · 2:05.0 */
+export function formatearTiempo(segundos) {
+  if (segundos == null || !Number.isFinite(Number(segundos))) return '';
+  const total = Math.max(0, Number(segundos));
+  const minutos = Math.floor(total / 60);
+  const resto = total % 60;
+  return `${minutos}:${String(Math.floor(resto)).padStart(2, '0')}.${Math.floor((resto % 1) * 10)}`;
+}
+
+/** Duración corta para la fila: 3.5 s. */
+export function formatearSegundos(segundos) {
+  if (segundos == null) return '';
+  return `${Number(segundos).toFixed(1)} s`;
 }
