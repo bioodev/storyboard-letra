@@ -52,6 +52,9 @@ export function nuevaLinea(seccionId, texto = '') {
     id: nuevoId('linea'),
     seccionId,
     texto,
+    // Una frase instrumental no es letra: es un tramo sin voz que igual
+    // necesita imágenes. Se marca para que se vea y se exporte distinto.
+    instrumental: false,
     rima: '',
     nota: '',
     duracion: null,
@@ -226,8 +229,12 @@ export function moverLinea(doc, lineaId, indice) {
 
 export function agregarLineaDespues(doc, lineaId, texto = '') {
   const i = doc.lineas.findIndex(l => l.id === lineaId);
-  const seccionId = doc.lineas[i]?.seccionId ?? doc.secciones[0]?.id ?? null;
+  const referencia = doc.lineas[i];
+  const seccionId = referencia?.seccionId ?? doc.secciones[0]?.id ?? null;
   const linea = nuevaLinea(seccionId, texto);
+  // Hereda el tipo de la frase anterior: si venías describiendo un tramo sin
+  // voz, la siguiente también lo es.
+  linea.instrumental = Boolean(referencia?.instrumental);
   doc.lineas.splice(i < 0 ? doc.lineas.length : i + 1, 0, linea);
   return linea;
 }
@@ -251,7 +258,11 @@ export function dividirLinea(doc, lineaId) {
   if (trozos.length < 2) return 0;
 
   linea.texto = trozos[0];
-  const nuevas = trozos.slice(1).map(texto => nuevaLinea(linea.seccionId, texto));
+  const nuevas = trozos.slice(1).map(texto => {
+    const parte = nuevaLinea(linea.seccionId, texto);
+    parte.instrumental = linea.instrumental;
+    return parte;
+  });
   doc.lineas.splice(i + 1, 0, ...nuevas);
   normalizarPlanos(doc);
   return nuevas.length;

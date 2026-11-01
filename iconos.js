@@ -29,6 +29,7 @@ const TRAZOS = {
   flechaDer: ['M9 5l7 7-7 7'],
   alto: ['M8 5h8v14H8z'],
   reloj: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M12 7v5l3 2'],
+  silencio: ['M11 5L6 9H3v6h3l5 4V5z', 'M22 9l-6 6', 'M16 9l6 6'],
   sonido: ['M11 5L6 9H3v6h3l5 4V5z', 'M16 9a4 4 0 0 1 0 6', 'M19 5.5a8 8 0 0 1 0 13'],
 };
 

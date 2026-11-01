@@ -51,6 +51,7 @@ export function manifiesto(doc, medios) {
       archivoOriginal: medio?.nombre ?? null,
       seccion: doc.secciones.find(s => s.id === entrada.linea.seccionId)?.etiqueta ?? '',
       linea: entrada.linea.texto,
+      instrumental: Boolean(entrada.linea.instrumental),
       rima: entrada.linea.rima || '',
       notaLinea: entrada.linea.nota || '',
       notaPlano: entrada.plano.nota || '',
@@ -116,9 +117,12 @@ export function textoMarkdown(doc, medios) {
     } else if (bloque.linea.duracion) {
       detalles.push(`${bloque.linea.duracion} s`);
     }
-    if (bloque.linea.rima) detalles.push(`rima ${bloque.linea.rima}`);
+    if (bloque.linea.instrumental) detalles.push('instrumental, sin voz');
+    else if (bloque.linea.rima) detalles.push(`rima ${bloque.linea.rima}`);
 
-    lineas.push(`### "${bloque.linea.texto}"`);
+    lineas.push(bloque.linea.instrumental
+      ? `### — ${bloque.linea.texto}`
+      : `### "${bloque.linea.texto}"`);
     if (detalles.length) lineas.push(`_${detalles.join(' · ')}_`);
     if (bloque.linea.nota) lineas.push(`> ${bloque.linea.nota}`);
     lineas.push('');
@@ -138,6 +142,7 @@ export function textoMarkdown(doc, medios) {
 export function textoLeeme(doc, { incluirAudio = false } = {}) {
   const pista = doc.pista;
   const hayTiempos = doc.lineas.some(l => l.tInicio != null);
+  const hayInstrumentales = doc.lineas.some(l => l.instrumental);
 
   return `GUION DE MONTAJE — ${doc.titulo || 'Sin título'}${doc.artista ? ` (${doc.artista})` : ''}
 Generado el ${new Date().toLocaleString('es-CL')}
@@ -159,7 +164,10 @@ CÓMO USARLO
   3. Si un mismo archivo aparece repetido con números distintos, es intencional:
      esa imagen se usa más de una vez.
   4. Las notas de dirección están en "notaLinea" (frase) y "notaPlano" (imagen).
-
+${hayInstrumentales ? `
+  5. Las frases marcadas como instrumentales no llevan voz: son tramos donde
+     la imagen sostiene sola. En guion.json llevan "instrumental": true.
+` : ''}
 TIEMPOS
 
 ${hayTiempos
@@ -273,6 +281,7 @@ function normalizarDocumento(doc) {
     linea.seccionId ??= base.secciones[0].id;
     linea.rima ??= '';
     linea.nota ??= '';
+    linea.instrumental ??= false;
     linea.duracion ??= null;
     linea.tInicio ??= null;
     linea.tFin ??= null;

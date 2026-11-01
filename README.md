@@ -50,6 +50,11 @@ Mientras suena, la frase que está sonando se resalta sola. El chip `⏱ 0:12.3`
 te deja volver a escuchar ese momento con un clic (`Shift+clic` vuelve a marcar,
 la `×` borra la marca).
 
+**Tramos sin voz.** Una frase se puede marcar como **instrumental** con el chip
+`sin voz`: pasa a borde discontinuo y cursiva, se le oculta la rima y se exporta
+con `"instrumental": true`, para que el montajista sepa que ahí no hay voz y la
+imagen sostiene sola. Sirve para intros, puentes y finales instrumentales.
+
 ### Salidas
 
 | Botón | Qué entrega |
@@ -100,6 +105,7 @@ los datos del sitio borra el proyecto.
   "secciones": [{ "id": "seccion_x", "etiqueta": "Coro", "color": "#6fe3ff" }],
   "lineas": [{
     "id": "linea_x", "seccionId": "seccion_x", "texto": "…",
+    "instrumental": false,                // true = tramo sin voz
     "rima": "A", "nota": "zoom in", "duracion": 3.5,
     "tInicio": 12.62, "tFin": null       // segundos; el fin se deriva
   }],

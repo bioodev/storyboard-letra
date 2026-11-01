@@ -68,7 +68,7 @@ export function Fila({
 
   return html`
     <article
-      class=${`linea ${activa ? 'linea--activa' : ''}`}
+      class=${`linea ${activa ? 'linea--activa' : ''} ${linea.instrumental ? 'linea--instrumental' : ''}`}
       data-linea=${linea.id}
       style=${`--color:${color ?? 'var(--borde)'}`}
     >
@@ -85,8 +85,8 @@ export function Fila({
           class="linea__texto"
           rows="1"
           value=${linea.texto}
-          placeholder="Frase de la letra…"
-          aria-label="Frase de la letra"
+          placeholder=${linea.instrumental ? 'Descripción del tramo sin voz…' : 'Frase de la letra…'}
+          aria-label=${linea.instrumental ? 'Descripción del tramo instrumental' : 'Frase de la letra'}
           onFocus=${onAbrirEdicion}
           onBlur=${onCerrarEdicion}
           onFocusCapture=${() => onFocoLinea(linea.id)}
@@ -111,7 +111,9 @@ export function Fila({
           ${marca
             ? html`<span>${formatearTiempo(marca.inicio)}${marca.fin != null ? ` – ${formatearTiempo(marca.fin)}` : ''}</span>`
             : (linea.duracion ? html`<span>${linea.duracion} s</span>` : null)}
-          ${linea.rima && html`<span>Rima ${linea.rima}</span>`}
+          ${linea.instrumental
+            ? html`<span>instrumental, sin voz</span>`
+            : (linea.rima && html`<span>Rima ${linea.rima}</span>`)}
           ${linea.nota && html`<span>${linea.nota}</span>`}
         </div>
 
@@ -158,7 +160,22 @@ export function Fila({
             </span>
           `}
 
-          ${campo('rima', linea.rima, { clase: 'campo--rima', placeholder: 'rima', etiqueta: 'Rima' })}
+          <button
+            class="etiqueta-voz ${linea.instrumental ? 'etiqueta-voz--si' : ''}"
+            title=${linea.instrumental
+              ? 'Es un tramo instrumental (clic para volverla letra)'
+              : 'Marcar como instrumental: un tramo sin voz, solo imágenes'}
+            aria-pressed=${linea.instrumental}
+            onClick=${() => onAplicar(d => {
+              const l = d.lineas.find(x => x.id === linea.id);
+              if (l) l.instrumental = !l.instrumental;
+            })}
+          >
+            <${Icono} nombre="silencio" />
+            ${linea.instrumental ? 'instrumental' : 'sin voz'}
+          </button>
+
+          ${!linea.instrumental && campo('rima', linea.rima, { clase: 'campo--rima', placeholder: 'rima', etiqueta: 'Rima' })}
           ${campo('nota', linea.nota, { clase: 'campo--nota', placeholder: 'nota de dirección', etiqueta: 'Nota de dirección' })}
           <${CampoDuracion}
             valor=${linea.duracion}
