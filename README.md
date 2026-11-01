@@ -138,7 +138,7 @@ db.js        IndexedDB: documento, medios y track
 dnd.js       arrastrar y soltar con Pointer Events (mouse y táctil)
 export.js    ZIP, JSON, Markdown, LEEME e importación
 vistas.js    fila de la letra, plano, visor, transporte y pantalla inicial
-iconos.js    los pocos SVG que usa la interfaz
+iconos.js    SVG en línea: trazos propios y de Lucide (ISC)
 app.js       estado, persistencia, audio, atajos y cabecera
 ```
 

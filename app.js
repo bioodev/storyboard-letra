@@ -861,7 +861,7 @@ function App() {
               title="Más acciones"
               aria-expanded=${menu}
               onClick=${() => setMenu(v => !v)}
-            ><${Icono} nombre="ajustes" /></button>
+            ><${Icono} nombre="menu" /></button>
 
             ${menu && html`
               <div class="menu__panel">

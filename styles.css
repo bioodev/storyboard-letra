@@ -148,6 +148,18 @@ img { display: block; }
   gap: 14px;
 }
 
+/* ---------- Iconos ---------- */
+
+/* El trazo se define una sola vez; cada contexto solo ajusta el tamaño. */
+.ico {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
 /* ---------- Botones ---------- */
 
 .btn {
@@ -180,7 +192,7 @@ img { display: block; }
 .btn--peligro { color: var(--peligro); }
 .btn--peligro:hover { background: color-mix(in srgb, var(--peligro) 14%, transparent); border-color: var(--peligro); }
 
-.btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.btn svg { width: 15px; height: 15px; }
 
 /* ---------- Bienvenida ---------- */
 
@@ -780,8 +792,6 @@ audio { display: none; }
 .marca-tiempo__btn:hover { background: var(--panel-3); color: var(--texto); }
 .marca-tiempo__btn svg {
   width: 11px; height: 11px;
-  fill: none; stroke: currentColor; stroke-width: 1.8;
-  stroke-linecap: round; stroke-linejoin: round;
 }
 .marca-tiempo__btn em { font-style: normal; color: var(--tenue-2); font-size: 9.5px; }
 .marca-tiempo__x {
@@ -834,8 +844,6 @@ audio { display: none; }
 .etiqueta-voz:hover { opacity: 1; color: var(--texto); background: var(--panel-3); border-color: var(--borde); }
 .etiqueta-voz svg {
   width: 12px; height: 12px;
-  fill: none; stroke: currentColor; stroke-width: 1.8;
-  stroke-linecap: round; stroke-linejoin: round;
 }
 .etiqueta-voz--si {
   opacity: 1;
@@ -913,7 +921,7 @@ audio { display: none; }
 }
 .menu__item:hover { background: var(--panel-3); }
 .menu__item--peligro { color: var(--peligro); }
-.menu__item svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.menu__item svg { width: 15px; height: 15px; }
 
 /* ---------- Herramientas de la fila ---------- */
 
@@ -940,7 +948,7 @@ audio { display: none; }
   padding: 0;
 }
 .plano--agregar:hover { color: var(--acento); border-color: var(--acento); }
-.plano--agregar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.plano--agregar svg { width: 20px; height: 20px; }
 
 .btn-anadir-frase {
   margin-top: 4px;
@@ -998,8 +1006,6 @@ body.arrastrando-archivos .bienvenida__zona {
 }
 .bienvenida__zona svg {
   width: 22px; height: 22px;
-  fill: none; stroke: currentColor; stroke-width: 1.6;
-  stroke-linecap: round; stroke-linejoin: round;
   margin-bottom: 4px;
 }
 .bienvenida__zona strong { font-size: 13.5px; font-weight: 600; }

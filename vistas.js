@@ -208,7 +208,7 @@ export function Fila({
               class="btn btn--icono btn--fantasma"
               title="Vaciar los planos de esta frase"
               onClick=${() => onAplicar(d => vaciarLinea(d, linea.id))}
-            ><${Icono} nombre="alto" /></button>
+            ><${Icono} nombre="limpiar" /></button>
             <button
               class="btn btn--icono btn--fantasma btn--peligro"
               title="Eliminar la frase y sus planos"
