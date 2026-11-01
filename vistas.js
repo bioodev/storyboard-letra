@@ -134,7 +134,7 @@ export function Fila({
             <span
               class="marca-tiempo ${marca ? 'marca-tiempo--hecha' : ''}"
               title=${marca
-                ? 'Clic para escuchar desde acá · Shift+Clic para volver a marcar'
+                ? 'Clic para escuchar desde aquí · Shift+Clic para volver a marcar'
                 : 'Marca el inicio de esta frase en el segundo actual (Alt+M)'}
             >
               <button
@@ -200,7 +200,7 @@ export function Fila({
                 let creadas = 0;
                 onAplicar(d => { creadas = dividirLinea(d, linea.id); });
                 if (!creadas) {
-                  onAviso('Para dividir, separá la frase con « / » o con un salto de línea.', true);
+                  onAviso('Para dividir, separa la frase con « / » o con un salto de línea.', true);
                 }
               }}
             ><${Icono} nombre="tijera" /></button>
@@ -213,7 +213,7 @@ export function Fila({
               class="btn btn--icono btn--fantasma btn--peligro"
               title="Eliminar la frase y sus planos"
               onClick=${() => {
-                if (entradas.length && !confirm('Esta frase tiene planos. ¿Eliminarla igual?')) return;
+                if (entradas.length && !confirm('Esta frase tiene planos. ¿Eliminarla de todos modos?')) return;
                 onAplicar(d => quitarLinea(d, linea.id));
               }}
             ><${Icono} nombre="basura" /></button>
@@ -236,7 +236,7 @@ export function Fila({
           ${entradas.length === 0
             ? html`
               <div class="planos__vacio">
-                Soltá una imagen acá
+                Suelta una imagen aquí
                 <button
                   class="btn btn--icono btn--fantasma"
                   title="Elegir imágenes para esta frase"
@@ -247,7 +247,7 @@ export function Fila({
             : html`
               <button
                 class="plano plano--agregar"
-                title="Añadir imágenes a esta frase"
+                title="Agregar imágenes a esta frase"
                 onClick=${() => onAbrirArchivos(linea.id, entradas.length)}
               ><${Icono} nombre="mas" /></button>
             `}
@@ -410,9 +410,9 @@ export function Bienvenida({ onCrear, onImportar, onAbrirArchivos }) {
 
   return html`
     <div class="bienvenida">
-      <h1>Pegá la letra</h1>
+      <h1>Pega la letra</h1>
       <p>
-        Cada línea va a ser una frase del tablero. Marcá las secciones con
+        Cada línea va a ser una frase del tablero. Marca las secciones con
         <code>[Coro]</code>, <code>[Verso 1]</code>, <code>(Puente)</code>.
       </p>
 
@@ -428,12 +428,20 @@ export function Bienvenida({ onCrear, onImportar, onAbrirArchivos }) {
           Crear las frases
         </button>
         <button class="btn" onClick=${() => setTexto(LETRA_EJEMPLO)}>Usar un ejemplo</button>
-        <button class="btn btn--fantasma" onClick=${onImportar}>Importar un ZIP</button>
         <button class="btn btn--fantasma" onClick=${onAbrirArchivos}>Solo imágenes</button>
       </div>
 
+      <div class="bienvenida__o"><span>o</span></div>
+
+      <button class="bienvenida__zona" type="button" onClick=${onImportar}>
+        <${Icono} nombre="subir" />
+        <strong>Arrastra aquí el ZIP del guion</strong>
+        <span>También puedes soltarlo en cualquier parte de la ventana</span>
+        <em>Elegir un archivo</em>
+      </button>
+
       <p class="pista">
-        Todo queda en este navegador. Cuando termines, <b>ZIP</b> te baja las
+        Todo queda en este navegador. Al terminar, <b>ZIP</b> descarga las
         imágenes numeradas en orden de montaje y <b>PDF</b> la hoja de contacto.
       </p>
     </div>
@@ -456,7 +464,7 @@ export function Transporte({
         </button>
         <span class="transporte__ayuda">
           ${pistaEsperada?.nombre
-            ? `El guion espera «${pistaEsperada.nombre}». Cargalo para marcar los tiempos.`
+            ? `El guion espera «${pistaEsperada.nombre}». Cárgalo para marcar los tiempos.`
             : 'Opcional: sirve para escuchar cada frase y marcar en qué segundo entra.'}
         </span>
       </div>

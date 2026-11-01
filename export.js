@@ -179,7 +179,7 @@ ${hayTiempos
 NOTA
 
   Las transiciones y los efectos no vienen definidos: se aplican en el editor.
-  Acá solo está la estructura — qué imagen, en qué frase, en qué orden y cuándo.
+  Aquí solo está la estructura — qué imagen, en qué frase, en qué orden y cuándo.
 `;
 }
 

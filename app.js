@@ -370,6 +370,7 @@ function App() {
 
   const agregarRef = useRef(agregarArchivos);
   agregarRef.current = agregarArchivos;
+  const importarRef = useRef(null);
 
   // Pegar imágenes con Ctrl+V
   useEffect(() => {
@@ -383,6 +384,10 @@ function App() {
     return () => document.removeEventListener('paste', alPegar);
   }, []);
 
+  useEffect(() => {
+    document.body.classList.toggle('arrastrando-archivos', soltandoArchivos);
+  }, [soltandoArchivos]);
+
   // Archivos arrastrados desde el escritorio
   useEffect(() => {
     const sobre = (e) => {
@@ -395,11 +400,20 @@ function App() {
       setSoltandoArchivos(false);
     };
     const suelta = (e) => {
-      if (!e.dataTransfer?.files?.length) return;
+      const archivos = [...(e.dataTransfer?.files ?? [])];
+      if (!archivos.length) return;
       e.preventDefault();
       setSoltandoArchivos(false);
+
+      // Un ZIP (o un JSON) se importa como guion; el resto son imágenes.
+      const guion = archivos.find(a => /\.(zip|json)$/i.test(a.name));
+      if (guion) {
+        importarRef.current(guion);
+        return;
+      }
+
       const zona = e.target.closest?.('[data-linea]');
-      agregarRef.current(e.dataTransfer.files, {
+      agregarRef.current(archivos, {
         lineaId: zona?.dataset.linea ?? null,
       });
     };
@@ -490,7 +504,7 @@ function App() {
     aplicar(d => {
       d.pista = { nombre: archivo.name, tipo: archivo.type, duracion: null };
     });
-    mostrarAviso('Track cargado. Dale play y marcá cada frase con Alt+M.');
+    mostrarAviso('Track cargado. Presiona play y marca cada frase con Alt+M.');
   };
 
   const alCargarMetadatos = (e) => {
@@ -519,7 +533,7 @@ function App() {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      audio.play().catch(() => mostrarAviso('El navegador no dejó reproducir. Probá de nuevo.', true));
+      audio.play().catch(() => mostrarAviso('El navegador no permitió reproducir. Inténtalo otra vez.', true));
     } else {
       audio.pause();
     }
@@ -543,7 +557,7 @@ function App() {
   const marcarLinea = useCallback((lineaId) => {
     const audio = audioRef.current;
     if (!audio || !Number.isFinite(audio.currentTime)) {
-      mostrarAviso('Primero cargá el track.', true);
+      mostrarAviso('Primero carga el track.', true);
       return;
     }
     const marca = Number(audio.currentTime.toFixed(2));
@@ -592,15 +606,13 @@ function App() {
     mostrarAviso('Backup JSON descargado.');
   };
 
-  const alElegirImportar = async (e) => {
-    const archivo = e.currentTarget.files?.[0];
-    e.currentTarget.value = '';
+  const importarDesdeArchivo = async (archivo) => {
     if (!archivo) return;
 
     try {
       const { documento, medios: nuevos, audio, aviso: texto } = await importarArchivo(archivo);
 
-      if (doc?.planos.length && !confirm('Importar reemplaza el guion actual. ¿Seguir?')) return;
+      if (doc?.planos.length && !confirm('Importar reemplaza el guion actual. ¿Continuar?')) return;
 
       setOcupado(true);
       setImportando({ hechos: 0, total: nuevos.length });
@@ -657,8 +669,16 @@ function App() {
     }
   };
 
+  importarRef.current = importarDesdeArchivo;
+
+  const alElegirImportar = (e) => {
+    const archivo = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (archivo) importarDesdeArchivo(archivo);
+  };
+
   const limpiarTodo = async () => {
-    if (!confirm('Se borra el guion y las imágenes de este navegador. Exporta antes un ZIP si quieres conservarlo. ¿Seguir?')) return;
+    if (!confirm('Se borra el guion y las imágenes de este navegador. Exporta antes un ZIP si quieres conservarlo. ¿Continuar?')) return;
     await borrarTodo();
     for (const entrada of medios.values()) {
       URL.revokeObjectURL(entrada.url);
@@ -673,7 +693,7 @@ function App() {
     setReproduciendo(false);
     setDoc(documentoVacio());
     setUso(0);
-    mostrarAviso('Todo borrado. Empezás de cero.');
+    mostrarAviso('Todo borrado. Empiezas de cero.');
   };
 
   /* ---------- Atajos ---------- */
@@ -907,7 +927,7 @@ function App() {
                   document.querySelector(`[data-linea="${nuevaId}"] textarea`)?.focus();
                 });
               }}
-            >＋ Añadir frase al final</button>
+            >＋ Agregar frase al final</button>
           `}
         </section>
 
@@ -979,7 +999,7 @@ function App() {
                   })}
                 </div>
               `
-              : html`<div class="soltar-archivos">Sin imágenes todavía.<br />Arrástralas acá o pégalas con Ctrl+V.</div>`}
+              : html`<div class="soltar-archivos">Sin imágenes todavía.<br />Arrástralas aquí o pégalas con Ctrl+V.</div>`}
           </div>
 
           <label class="interruptor">
@@ -1044,7 +1064,11 @@ function App() {
         />
       `}
 
-      ${soltandoArchivos && html`<div class="aviso">Soltá las imágenes en una frase o en la biblioteca</div>`}
+      ${soltandoArchivos && html`
+        <div class="arrastre-aviso" aria-hidden="true">
+          <span>Suelta el ZIP del guion o las imágenes</span>
+        </div>
+      `}
 
       ${importando && html`
         <div class="aviso" role="status">

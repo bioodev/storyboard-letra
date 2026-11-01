@@ -12,7 +12,7 @@ exportaciones.
 ## Cómo se usa
 
 No hay build ni instalación. Pero no lo abras con doble clic (`file://` tiene
-IndexedDB inestable según el navegador): serví la carpeta.
+IndexedDB inestable según el navegador): sirve la carpeta.
 
 ```bash
 cd ~/DESARROLLOS/personales/storyboard-letra
@@ -23,28 +23,31 @@ python3 -m http.server 8080
 Las dependencias vienen por `importmap` desde esm.sh (Preact, htm, fflate), así
 que la primera carga necesita internet. Después el navegador las cachea.
 
-> Usá siempre la misma dirección y el mismo puerto: el guion vive en el
+> Usa siempre la misma dirección y el mismo puerto: el guion vive en el
 > almacenamiento del navegador **por origen**. `localhost:8080` y
 > `localhost:8081` son dos proyectos distintos.
 
+Para abrir un guion guardado, **arrastra el ZIP a la ventana**: el marco punteado
+marca dónde soltarlo. También está en el menú `⋯` → *Importar ZIP o JSON*.
+
 ### Recorrido
 
-1. **Pegá la letra.** Cada línea es una frase. `[Coro]`, `[Verso 1]`, `(Puente)`
+1. **Pega la letra.** Cada línea es una frase. `[Coro]`, `[Verso 1]`, `(Puente)`
    abren una sección con su color.
-2. **Cargá el track** (opcional) desde la barra de abajo. Sirve para escuchar la
-   canción mientras armás y para marcar en qué segundo entra cada frase.
-3. **Cargá imágenes** desde la biblioteca de la derecha: botón, arrastrar desde
+2. **Carga el track** (opcional) desde la barra de abajo. Sirve para escuchar la
+   canción mientras armas y para marcar en qué segundo entra cada frase.
+3. **Carga imágenes** desde la biblioteca de la derecha: botón, arrastrar desde
    el escritorio o `Ctrl+V`.
-4. **Armá el orden.** Arrastrá el asa `⠿` de una frase para moverla en la
-   secuencia; arrastrá una imagen a otra frase o entre dos imágenes para
+4. **Arma el orden.** Arrastra el asa `⠿` de una frase para moverla en la
+   secuencia; arrastra una imagen a otra frase o entre dos imágenes para
    reubicarla.
-5. **Marcá los tiempos.** Poné el cursor en una frase, dale play y apretá
+5. **Marca los tiempos.** Pon el cursor en una frase, presiona play y usa
    `Alt+M` (o el botón `⏱ marcar`) cuando empieza. Solo se marca el inicio: el
    fin de cada frase es el inicio de la siguiente, así que nunca quedan huecos
    ni solapamientos.
-6. **Completá lo que el montajista necesita**: nota de dirección por frase,
+6. **Completa lo que el montajista necesita**: nota de dirección por frase,
    rima (A/B/C) y nota por plano (clic en la imagen).
-7. **Exportá.**
+7. **Exporta.**
 
 Mientras suena, la frase que está sonando se resalta sola. El chip `⏱ 0:12.3`
 te deja volver a escuchar ese momento con un clic (`Shift+clic` vuelve a marcar,
