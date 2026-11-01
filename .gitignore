@@ -1,0 +1,14 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Exportaciones locales
+*.zip
+*.pdf
+
+# Editores
+.vscode/
+.idea/
+
+# Nada de dependencias: el proyecto es buildless
+node_modules/

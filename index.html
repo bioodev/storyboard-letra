@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>storyboard-letra</title>
+  <meta name="description" content="Guion visual de una canción: cada frase de la letra con sus imágenes, en orden de montaje.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0f12'/%3E%3Crect x='6' y='14' width='6' height='12' rx='1.5' fill='%23d8ff3e'/%3E%3Crect x='14' y='8' width='6' height='18' rx='1.5' fill='%23d8ff3e'/%3E%3Crect x='22' y='17' width='6' height='9' rx='1.5' fill='%23d8ff3e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Sin build: dependencias ESM fijadas y servidas por esm.sh -->
+  <script type="importmap">
+  {
+    "imports": {
+      "preact": "https://esm.sh/preact@10.25.4",
+      "preact/hooks": "https://esm.sh/preact@10.25.4/hooks",
+      "htm": "https://esm.sh/htm@3.1.1",
+      "fflate": "https://esm.sh/fflate@0.8.2"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <p class="cargando">Cargando el guion…</p>
+  </div>
+  <noscript>Esta herramienta necesita JavaScript: guarda el guion y procesa las imágenes en tu propio navegador.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
