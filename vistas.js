@@ -480,7 +480,7 @@ export function Transporte({
         onClick=${onAlternar}
         title="Reproducir o pausar (espacio)"
         aria-label=${reproduciendo ? 'Pausar' : 'Reproducir'}
-      >${reproduciendo ? '❚❚' : '▶'}</button>
+      ><${Icono} nombre=${reproduciendo ? 'pausa' : 'play'} relleno /></button>
 
       <span class="transporte__tiempo">
         ${formatearTiempo(tiempo)}<em>/ ${formatearTiempo(total)}</em>

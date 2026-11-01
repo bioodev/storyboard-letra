@@ -93,6 +93,12 @@ const ICONOS = {
     ['path', { d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' }],
     ['path', { d: 'M12 7v5l3 2' }],
   ],
+  // Rellenos: el triángulo y las barras se leen mejor sólidos a 14 px.
+  play: [['path', { d: 'M6 4.5v15l12-7.5z' }]],
+  pausa: [
+    ['rect', { x: '6.5', y: '5', width: '3.6', height: '14', rx: '1.2' }],
+    ['rect', { x: '13.9', y: '5', width: '3.6', height: '14', rx: '1.2' }],
+  ],
   silencio: [
     ['path', { d: 'M11 5L6 9H3v6h3l5 4V5z' }],
     ['path', { d: 'M22 9l-6 6' }],
@@ -105,10 +111,15 @@ const ICONOS = {
   ],
 };
 
-export function Icono({ nombre }) {
+export function Icono({ nombre, relleno = false }) {
   const formas = ICONOS[nombre] ?? [];
   return html`
-    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg
+      class=${`ico ${relleno ? 'ico--relleno' : ''}`}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
       ${formas.map(([etiqueta, atributos]) => h(etiqueta, atributos))}
     </svg>
   `;
