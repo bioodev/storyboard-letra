@@ -46,6 +46,7 @@ export function manifiesto(doc, medios) {
       numero: entrada.numero,
       archivo: nombreDeArchivo(doc, entrada, medio, entrada.numero),
       planoId: entrada.plano.id,
+      lineaId: entrada.linea.id,
       medioId: entrada.plano.medioId,
       archivoOriginal: medio?.nombre ?? null,
       seccion: doc.secciones.find(s => s.id === entrada.linea.seccionId)?.etiqueta ?? '',
@@ -339,9 +340,16 @@ export async function importarArchivo(archivo) {
     .filter(m => documento.planos.some(p => p.medioId === m.id))
     .filter(m => !medios.some(x => x.id === m.id)).length;
 
-  // La biblioteca del backup puede traer imágenes que ya no se usan: no tiene
-  // sentido restaurarlas como huecos. Las que sí se usan se conservan aunque
-  // falte el archivo, para que se vea qué falta.
+  // La biblioteca del backup puede traer imágenes que no están en ningún plano
+  // (reservas, variantes). Se restauran si el archivo viene en el ZIP.
+  for (const medio of documento.medios) {
+    if (medios.some(x => x.id === medio.id)) continue;
+    const bytes = porRuta.get(`imagenes/${medio.nombre}`) ?? porRuta.get(medio.nombre);
+    if (!bytes) continue;
+    medios.push({ id: medio.id, blob: new Blob([bytes], { type: medio.tipo }) });
+  }
+
+  // Las que no vinieron y tampoco se usan no tienen sentido como huecos.
   if (medios.length) {
     const referenciados = new Set(documento.planos.map(p => p.medioId));
     documento.medios = documento.medios.filter(m =>

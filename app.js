@@ -85,6 +85,7 @@ function App() {
   const [soltandoArchivos, setSoltandoArchivos] = useState(false);
   const [uso, setUso] = useState(0);
   const [ocupado, setOcupado] = useState(false);
+  const [importando, setImportando] = useState(null);
 
   const docRef = useRef(null);
   const historial = useRef({ pasado: [], futuro: [] });
@@ -601,9 +602,13 @@ function App() {
 
       if (doc?.planos.length && !confirm('Importar reemplaza el guion actual. ¿Seguir?')) return;
 
+      setOcupado(true);
+      setImportando({ hechos: 0, total: nuevos.length });
+
       // Guarda las imágenes que vengan en el ZIP.
       const mapa = new Map();
-      for (const { id, blob } of nuevos) {
+      for (let i = 0; i < nuevos.length; i++) {
+        const { id, blob } = nuevos[i];
         const { mini, ancho, alto } = await miniaturaDe(blob);
         const nombre = documento.medios.find(m => m.id === id)?.nombre ?? 'imagen';
         await guardarMedio(id, blob, mini, { nombre, tipo: blob.type, ancho, alto, bytes: blob.size });
@@ -617,6 +622,7 @@ function App() {
           ancho,
           alto,
         });
+        if (i % 4 === 0) setImportando({ hechos: i + 1, total: nuevos.length });
       }
 
       for (const entrada of medios.values()) {
@@ -645,6 +651,9 @@ function App() {
       usoAproximado().then(setUso);
     } catch (error) {
       mostrarAviso(`No pude importar: ${error.message}`, true);
+    } finally {
+      setImportando(null);
+      setOcupado(false);
     }
   };
 
@@ -1036,6 +1045,12 @@ function App() {
       `}
 
       ${soltandoArchivos && html`<div class="aviso">Soltá las imágenes en una frase o en la biblioteca</div>`}
+
+      ${importando && html`
+        <div class="aviso" role="status">
+          Importando imágenes… ${importando.hechos} de ${importando.total}
+        </div>
+      `}
 
       ${aviso && html`
         <div class="aviso ${aviso.esError ? 'aviso--error' : ''}" role="status">${aviso.texto}</div>

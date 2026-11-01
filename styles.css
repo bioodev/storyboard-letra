@@ -503,7 +503,7 @@ body.arrastrando * { cursor: grabbing !important; }
 
 /* ---------- Biblioteca lateral ---------- */
 
-.lateral__bloque { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.lateral__bloque { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 0 0 auto; }
 .lateral__titulo {
   display: flex;
   align-items: center;
