@@ -1,21 +1,25 @@
-# storyboard-letra
+# 🎬 storyboard-letra
 
-Tablero para armar el **guion visual de una canción**: cada frase de la letra es
-una fila y se le arrastran imágenes. Al final se exporta un ZIP con las imágenes
-ya numeradas en orden de montaje, para que el montajista no tenga que ordenar
-nada a mano.
+![Preact](https://img.shields.io/badge/Preact-10.25.4-blue?logo=preact) ![JavaScript](https://img.shields.io/badge/JavaScript-sin%20build-blue?logo=javascript) ![IndexedDB](https://img.shields.io/badge/IndexedDB-local-blue) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-Es una *tier list* con otro eje: en vez de clasificar, **secuencia**. Por eso el
-número de cada plano manda (001, 002, 003…) y ese orden sobrevive a las
-exportaciones.
+> Tablero para armar el **guion visual de una canción**: cada frase de la letra es una fila, se le arrastran imágenes y se exporta todo numerado en orden de montaje.
 
-## Cómo se usa
+![Tablero con la letra de ejemplo dividida por secciones y planos numerados en cada frase](docs/img/tablero.png)
+
+Es una *tier list* con otro eje: en vez de clasificar, **secuencia**. El número de cada plano (001, 002, 003…) es el orden que recibe quien monta el video.
+
+## 🔄 Cómo funciona
+
+![Arquitectura: la letra, las imágenes y el audio se ordenan en el navegador y se exportan en ZIP o PDF](docs/img/arquitectura.png)
+
+## 📥 Instalación
 
 No hay build ni instalación. Pero no lo abras con doble clic (`file://` tiene
 IndexedDB inestable según el navegador): sirve la carpeta.
 
 ```bash
-cd ~/DESARROLLOS/personales/storyboard-letra
+git clone https://github.com/bioodev/storyboard-letra.git
+cd storyboard-letra
 python3 -m http.server 8080
 # abrir http://localhost:8080
 ```
@@ -29,6 +33,8 @@ que la primera carga necesita internet. Después el navegador las cachea.
 
 Para abrir un guion guardado, **arrastra el ZIP a la ventana**: el marco punteado
 marca dónde soltarlo. También está en el menú `⋯` → *Importar ZIP o JSON*.
+
+## 🚀 Uso
 
 ### Recorrido
 
@@ -84,7 +90,7 @@ puede incluir en el ZIP con la casilla «Incluir el track en el ZIP».
 | `←` / `→` en el visor | Plano anterior / siguiente |
 | `Esc` | Cierra el visor o cancela un arrastre |
 
-## Cómo se guarda
+## 💾 Cómo se guarda
 
 Todo vive en el navegador, sin servidor:
 
@@ -98,7 +104,7 @@ Todo vive en el navegador, sin servidor:
 Backup real = el **ZIP** (o el JSON, que no incluye imágenes ni audio). Borrar
 los datos del sitio borra el proyecto.
 
-## El documento
+## 🧩 El documento
 
 ```jsonc
 {
@@ -128,7 +134,15 @@ los datos del sitio borra el proyecto.
   cada frase es el `tInicio` de la siguiente (o el final del audio). Si se
   reordena o se borra una frase, los tiempos siguen siendo coherentes.
 
-## Estructura
+## ⚠️ Limitaciones
+
+- Un solo proyecto por navegador.
+- Borrar los datos del sitio borra el proyecto: el respaldo es el ZIP.
+- La primera carga necesita internet (dependencias desde esm.sh).
+- No exporta CSV de planos ni permite ajustar tiempos en pasos finos.
+- No tiene pruebas automatizadas.
+
+## 🗂️ Estructura
 
 ```
 index.html   importmap + montaje
@@ -140,13 +154,17 @@ export.js    ZIP, JSON, Markdown, LEEME e importación
 vistas.js    fila de la letra, plano, visor, transporte y pantalla inicial
 iconos.js    SVG en línea: trazos propios y de Lucide (ISC)
 app.js       estado, persistencia, audio, atajos y cabecera
+herramientas/  comparador de modelos de imagen (aparte de la app)
+docs/        diagrama y captura
 ```
 
 Sin dependencias de build. `dnd.js` es propio a propósito: SortableJS mueve
 nodos por su cuenta y se pelea con el re-render de Preact.
 
-## Pendiente (v1.2)
+## ⚖️ Licencia
 
-- Importar varias canciones / proyectos en el mismo navegador.
-- Exportar el CSV de planos para planillas.
-- Ajuste fino del tiempo con flechas (±0,1 s) sobre el chip.
+[MIT](LICENSE). Algunos íconos son de [Lucide](https://lucide.dev) (ISC).
+
+## 👤 Autoría
+
+Proyecto de Enrique Fernández Mora (@bioodev), usado en un proyecto propio. Se escribió con agentes de IA, bajo su dirección.

@@ -19,7 +19,6 @@ Variables de entorno (los proveedores sin credenciales se saltan solos):
     CF_ACCOUNT_ID   y  CF_API_TOKEN    → Cloudflare Workers AI
     FAL_KEY                            → fal.ai
 
-Ver la nota "Integración de fal.ai en storyboard-letra" para el protocolo.
 """
 
 from __future__ import annotations

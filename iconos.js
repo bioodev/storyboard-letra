@@ -5,7 +5,8 @@
    la clase `.ico` (una sola vez en el CSS), así heredan el color del contexto.
 
    Los trazos de subir, imprimir, tijera, borrar y menú son de Lucide
-   (https://lucide.dev, licencia ISC). El resto son propios.
+   (https://lucide.dev, licencia ISC,
+   Copyright (c) Lucide Contributors). El resto son propios.
    ========================================================================== */
 
 import { h } from 'preact';

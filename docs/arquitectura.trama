@@ -1,0 +1,47 @@
+trama 1
+id: storyboard-letra
+tipo: arquitectura
+titulo: storyboard-letra
+subtitulo: De la letra de una canción al orden de montaje
+fuente: README y código
+icono: map-legend
+autor: bioodev
+fecha: dic 2026
+
+insignia: sin build | monitor
+insignia: licencia MIT | license
+
+zona entrada : MATERIAL
+  icono: book-alphabet
+  color: 1
+zona tablero : EN EL NAVEGADOR
+  icono: monitor
+  color: 2
+zona salida : ENTREGABLE
+  icono: package-variant-closed
+  color: 3
+
+nodo letra [entrada] Letra
+  detalle: una frase por línea
+  icono: text-box-outline
+nodo medios [entrada] Imágenes y audio
+  detalle: desde tu equipo
+  icono: package-variant-closed
+nodo tablero [tablero] Tablero
+  detalle: ordenar y marcar tiempos
+  icono: chart-box-outline
+nodo datos [tablero] IndexedDB
+  detalle: guardado local
+  icono: database
+  columna: 2
+nodo zip [salida] ZIP y PDF
+  detalle: planos numerados
+  icono: package-variant-closed
+
+letra -> tablero
+medios -> tablero
+tablero -> datos
+datos -> zip
+
+limite: Un proyecto por navegador | alert-circle-outline
+limite: Sin servidor ni cuentas | alert-circle-outline
