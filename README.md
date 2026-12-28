@@ -4,6 +4,8 @@
 
 > Tablero para armar el **guion visual de una canción**: cada frase de la letra es una fila, se le arrastran imágenes y se exporta todo numerado en orden de montaje.
 
+**[Probar en línea](https://storyboard-letra.netlify.app)**
+
 ![Tablero con la letra de ejemplo dividida por secciones y planos numerados en cada frase](docs/img/tablero.png)
 
 Es una *tier list* con otro eje: en vez de clasificar, **secuencia**. El número de cada plano (001, 002, 003…) es el orden que recibe quien monta el video.

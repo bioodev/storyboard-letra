@@ -1146,3 +1146,5 @@ body.arrastrando-archivos .bienvenida__zona {
   }
   .plano__nota { display: none; }
 }
+
+.ayuda a { color: inherit; text-decoration: underline; }

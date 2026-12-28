@@ -1021,6 +1021,11 @@ function App() {
             <kbd>Ctrl</kbd>+<kbd>V</kbd> pega una imagen · <kbd>Alt</kbd>+<kbd>M</kbd> marca la frase enfocada con el tiempo del audio
             ${uso ? html`<br />${formatearBytes(uso)} guardados en este navegador.` : null}
           </p>
+
+          <p class="ayuda">
+            Hecho por <a href="https://github.com/bioodev" target="_blank" rel="noopener">Enrique Fernández Mora (@bioodev)</a> ·
+            <a href="https://github.com/bioodev/storyboard-letra" target="_blank" rel="noopener">Código en GitHub</a>
+          </p>
         </aside>
       </main>
 
