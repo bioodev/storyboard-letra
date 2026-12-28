@@ -1,0 +1,99 @@
+/* ---------- Herramientas de la fila ---------- */
+
+.herramientas {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.linea:hover .herramientas,
+.linea:focus-within .herramientas { opacity: 1; }
+.herramientas .btn--icono { width: 24px; height: 24px; }
+.herramientas svg { width: 13px; height: 13px; }
+
+/* ---------- Botón de añadir imagen ---------- */
+
+.plano--agregar {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  background: transparent;
+  color: var(--tenue-2);
+  padding: 0;
+}
+.plano--agregar:hover { color: var(--acento); border-color: var(--acento); }
+.plano--agregar svg { width: 20px; height: 20px; }
+
+.btn-anadir-frase {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.btn-anadir-frase:hover { opacity: 1; }
+
+/* ---------- Bienvenida: acciones ---------- */
+
+.bienvenida__acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.bienvenida__o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 12px;
+  color: var(--tenue-2);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bienvenida__o::before,
+.bienvenida__o::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
+}
+
+.bienvenida__zona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 18px 16px;
+  border: 2px dashed var(--borde);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fondo) 40%, transparent);
+  color: var(--tenue);
+  text-align: center;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.bienvenida__zona:hover,
+body.arrastrando-archivos .bienvenida__zona {
+  border-color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 7%, transparent);
+  color: var(--texto);
+}
+.bienvenida__zona svg {
+  width: 22px; height: 22px;
+  margin-bottom: 4px;
+}
+.bienvenida__zona strong { font-size: 13.5px; font-weight: 600; }
+.bienvenida__zona span { font-size: 11.5px; color: var(--tenue-2); }
+.bienvenida__zona em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--acento);
+  margin-top: 6px;
+}
+
+/* ---------- Texto solo para impresión ---------- */
+
+.linea__texto-impreso { display: none; }
+.linea__meta-impreso { display: none; }
+

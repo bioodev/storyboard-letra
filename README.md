@@ -147,21 +147,25 @@ los datos del sitio borra el proyecto.
 ## 🗂️ Estructura
 
 ```
-index.html   importmap + montaje
-styles.css   tema oscuro/claro y hoja de impresión A4
-model.js     documento, lectura de la letra, orden de planos y tiempos (sin DOM)
-db.js        IndexedDB: documento, medios y track
-dnd.js       arrastrar y soltar con Pointer Events (mouse y táctil)
-export.js    ZIP, JSON, Markdown, LEEME e importación
-vistas.js    fila de la letra, plano, visor, transporte y pantalla inicial
-iconos.js    SVG en línea: trazos propios y de Lucide (ISC)
-app.js       estado, persistencia, audio, atajos y cabecera
-herramientas/  comparador de modelos de imagen (aparte de la app)
-docs/        diagrama y captura
+index.html       importmap, estilos y entrada de la app
+js/
+  app.js         estado, persistencia, audio, atajos y cabecera
+  vistas.js      fila de la letra, plano, visor, transporte y pantalla inicial
+  panel-lateral.js     estructura, biblioteca y opciones
+  cabecera-impresa.js  encabezado de la hoja de montaje
+  model.js       documento, lectura de la letra, orden y tiempos (sin DOM)
+  db.js          IndexedDB: documento, medios y track
+  dnd.js         arrastrar y soltar con Pointer Events (mouse y táctil)
+  export.js      ZIP, JSON, Markdown, LEEME e importación
+  utilidades.js  miniaturas, textos de estado y preferencias
+  iconos.js      SVG en línea: trazos propios y de Lucide (ISC)
+css/             estilos por zona de la pantalla e impresión
+herramientas/    comparador de modelos de imagen (aparte de la app)
+docs/            diagrama y captura
 ```
 
-Sin dependencias de build. `dnd.js` es propio a propósito: SortableJS mueve
-nodos por su cuenta y se pelea con el re-render de Preact.
+Sin dependencias de build. `dnd.js` es propio a propósito: SortableJS mueve nodos por su cuenta y se
+pelea con el re-render de Preact.
 
 ## ⚖️ Licencia
 

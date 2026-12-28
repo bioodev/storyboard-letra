@@ -11,10 +11,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'preact/hooks'
 import htm from 'htm';
 
 import {
-  documentoVacio, nuevoId, leerLetra, planosOrdenados,
-  agregarPlano, moverPlano, quitarPlano, vaciarLinea, moverLinea,
-  agregarLineaDespues, quitarLinea, dividirLinea, agregarSeccion, quitarSeccion,
-  usosDeMedio, duracionTotal, tiemposDeLineas,
+  documentoVacio, nuevoId, leerLetra, planosOrdenados, agregarPlano, moverPlano, quitarPlano, moverLinea, agregarLineaDespues, usosDeMedio, duracionTotal, tiemposDeLineas,
 } from './model.js';
 import {
   cargarDocumento, guardarDocumento, guardarMedio, leerTodosLosMedios,
@@ -26,43 +23,14 @@ import { Icono } from './iconos.js';
 import { Fila, Visor, Bienvenida, Transporte } from './vistas.js';
 import {
   construirZip, exportarJSON, importarArchivo, descargar, nombreBase,
-  formatearDuracion,
 } from './export.js';
+import { PanelLateral } from './panel-lateral.js';
+import { CabeceraImpresa } from './cabecera-impresa.js';
+import {
+  ZOOMS, NOMBRE_ZOOM, miniaturaDe, textoEstado, leerPreferencia, guardarPreferencia,
+} from './utilidades.js';
 
 const html = htm.bind(h);
-
-const ZOOMS = { s: 96, m: 128, l: 180 };
-const NOMBRE_ZOOM = { s: 'S', m: 'M', l: 'L' };
-
-
-
-/* --------------------------------------------------------------------------
-   Utilidades de imagen
-   -------------------------------------------------------------------------- */
-
-async function miniaturaDe(archivo, lado = 520) {
-  try {
-    const mapa = await createImageBitmap(archivo);
-    const ancho = mapa.width;
-    const alto = mapa.height;
-    const escala = Math.min(1, lado / Math.max(ancho, alto));
-
-    const lienzo = document.createElement('canvas');
-    lienzo.width = Math.max(1, Math.round(ancho * escala));
-    lienzo.height = Math.max(1, Math.round(alto * escala));
-
-    const ctx = lienzo.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
-    mapa.close?.();
-
-    const mini = await new Promise(ok => lienzo.toBlob(ok, 'image/jpeg', 0.82));
-    return { mini: mini ?? archivo, ancho, alto };
-  } catch {
-    // Formato raro o imagen corrupta: se guarda igual, sin miniatura propia.
-    return { mini: archivo, ancho: null, alto: null };
-  }
-}
 
 /* --------------------------------------------------------------------------
    App
@@ -890,18 +858,11 @@ function App() {
 
       <main class="cuerpo">
         <section class="guion" aria-label="Guion visual">
-          <div class="impreso">
-            <h1>${doc.titulo || 'Sin título'}</h1>
-            <div class="meta">
-              ${doc.artista && html`<span>${doc.artista}</span>`}
-              <span>${totalPlanos} plano${totalPlanos === 1 ? '' : 's'}</span>
-              ${totalSegundos ? html`<span>~${formatearDuracion(totalSegundos)}</span>` : null}
-              <span>${new Date().toLocaleDateString('es-CL')}</span>
-            </div>
-            <p class="regla">
-              Se lee de arriba hacia abajo. El número de cada imagen es su orden de montaje.
-            </p>
-          </div>
+          <${CabeceraImpresa}
+            doc=${doc}
+            totalPlanos=${totalPlanos}
+            totalSegundos=${totalSegundos}
+          />
 
           ${doc.lineas.length === 0
             ? html`<${Bienvenida}
@@ -931,102 +892,22 @@ function App() {
           `}
         </section>
 
-        <aside class="lateral" aria-label="Biblioteca y estructura">
-          <div class="lateral__bloque">
-            <h2 class="lateral__titulo">Estructura <span>${doc.lineas.length} frase${doc.lineas.length === 1 ? '' : 's'}</span></h2>
-
-            ${doc.secciones.map(seccion => html`
-              <div class="seccion-fila" key=${seccion.id}>
-                <span class="seccion__punto" style=${`--color:${seccion.color}`}></span>
-                <input
-                  class="campo"
-                  value=${seccion.etiqueta}
-                  aria-label="Nombre de la sección"
-                  onFocus=${abrirEdicion}
-                  onBlur=${cerrarEdicion}
-                  onInput=${e => editar(d => {
-                    const s = d.secciones.find(x => x.id === seccion.id);
-                    if (s) s.etiqueta = e.currentTarget.value;
-                  })}
-                />
-                <button
-                  class="btn btn--icono btn--fantasma"
-                  title="Quitar sección (sus frases pasan a la primera)"
-                  onClick=${() => aplicar(d => { quitarSeccion(d, seccion.id); })}
-                ><${Icono} nombre="cerrar" /></button>
-              </div>
-            `)}
-
-            <button class="btn btn--fantasma" onClick=${() => aplicar(agregarSeccion)}>
-              <${Icono} nombre="mas" /> Nueva sección
-            </button>
-          </div>
-
-          <div class="lateral__bloque">
-            <h2 class="lateral__titulo">Imágenes <span>${doc.medios.length}</span></h2>
-
-            <button class="btn btn--fantasma" onClick=${() => abrirSelector()}>
-              <${Icono} nombre="imagen" /> Agregar imágenes
-            </button>
-
-            ${doc.medios.length
-              ? html`
-                <div class="medios">
-                  ${doc.medios.map(medio => {
-                    const datos = medios.get(medio.id);
-                    const usos = usosDeMedio(doc, medio.id);
-                    return html`
-                      <div
-                        class="medio"
-                        key=${medio.id}
-                        data-arrastrar="medio"
-                        data-id=${medio.id}
-                        tabindex="0"
-                        title=${`${medio.nombre} · ${usos} uso${usos === 1 ? '' : 's'}\nArrástrala a una frase`}
-                      >
-                        ${datos
-                          ? html`<img src=${datos.miniatura ?? datos.url} alt=${medio.nombre} loading="lazy" draggable="false" />`
-                          : html`<span class="plano__falta">sin archivo</span>`}
-                        ${medio.nombre && html`<span class="medio__nombre">${medio.nombre}</span>`}
-                        <span class="medio__usos">${usos}</span>
-                        <button
-                          class="plano__quitar"
-                          title="Quitar de la biblioteca"
-                          onClick=${e => { e.stopPropagation(); borrarMedioDeBiblioteca(medio.id); }}
-                        >×</button>
-                      </div>
-                    `;
-                  })}
-                </div>
-              `
-              : html`<div class="soltar-archivos">Sin imágenes todavía.<br />Arrástralas aquí o pégalas con Ctrl+V.</div>`}
-          </div>
-
-          <label class="interruptor">
-            <input type="checkbox" checked=${reducir} onChange=${e => setReducir(e.currentTarget.checked)} />
-            Reducir a 1920 px al exportar
-          </label>
-
-          <label class="interruptor">
-            <input
-              type="checkbox"
-              checked=${incluirAudio}
-              disabled=${!pista}
-              onChange=${e => setIncluirAudio(e.currentTarget.checked)}
-            />
-            Incluir el track en el ZIP
-          </label>
-
-          <p class="ayuda">
-            <kbd>Ctrl</kbd>+<kbd>V</kbd> pega una imagen · <kbd>Alt</kbd>+<kbd>M</kbd> marca la frase enfocada con el tiempo del audio
-            ${uso ? html`<br />${formatearBytes(uso)} guardados en este navegador.` : null}
-          </p>
-
-          <p class="ayuda">
-            Hecho por <a href="https://github.com/bioodev" target="_blank" rel="noopener">Enrique Fernández Mora (@bioodev)</a> ·
-            <a href="https://github.com/bioodev/storyboard-letra" target="_blank" rel="noopener">Código en GitHub</a>
-          </p>
-        </aside>
+        <${PanelLateral}
+          doc=${doc}
+          medios=${medios}
+          aplicar=${aplicar}
+          editar=${editar}
+          abrirEdicion=${abrirEdicion}
+          cerrarEdicion=${cerrarEdicion}
+          abrirSelector=${abrirSelector}
+          borrarMedioDeBiblioteca=${borrarMedioDeBiblioteca}
+          reducir=${reducir}
+          setReducir=${setReducir}
+          pista=${pista}
+          incluirAudio=${incluirAudio}
+          setIncluirAudio=${setIncluirAudio}
+          uso=${uso}
+        />
       </main>
 
       <${Transporte}
@@ -1109,40 +990,6 @@ function App() {
       />
     </div>
   `;
-}
-
-/* --------------------------------------------------------------------------
-   Auxiliares
-   -------------------------------------------------------------------------- */
-
-function textoEstado(estado) {
-  if (estado === 'guardando') return 'Guardando…';
-  if (estado === 'error') return 'Sin guardar';
-  if (estado === 'guardado') return 'Guardado';
-  return '';
-}
-
-function formatearBytes(bytes) {
-  if (!bytes) return '';
-  const mb = bytes / (1024 * 1024);
-  if (mb >= 1) return `${mb.toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function leerPreferencia(clave, porDefecto) {
-  try {
-    return localStorage.getItem(clave) ?? porDefecto;
-  } catch {
-    return porDefecto;
-  }
-}
-
-function guardarPreferencia(clave, valor) {
-  try {
-    localStorage.setItem(clave, valor);
-  } catch {
-    /* modo privado: no pasa nada */
-  }
 }
 
 const contenedor = document.getElementById('app');
